@@ -23,7 +23,9 @@ function mulberry32(seed) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-const rng = mulberry32(Number(params.get('seed') ?? 20261229));
+// Seeded only when asked (screenshots, demos); a fresh visit gets a fresh
+// hammer draw and AI error stream.
+const rng = mulberry32(Number(params.get('seed') ?? Date.now() % 2147483647));
 
 const state = {
   phase: 'menu',
@@ -42,6 +44,9 @@ const state = {
   aim: { targetX: SHEET.teeX, targetY: SHEET.centreY, angle: 0, weight: weightForStopX(SHEET.teeX), spin: 1 },
   chargeDir: 1,
   activeStoneId: -1,
+  delivery: null,        // { team, startMs } for the thrower's slide-out
+  sweepIntensity: 0,     // smoothed 0..1, drives sweeper lean and scrub
+  lastEndScorer: -1,
   sweeping: false,
   sweepCall: 'SWEEP!',
   brushTrail: [],
@@ -100,6 +105,10 @@ function startEnd() {
   state.brushTrail = [];
   state.countingIds = [];
   state.shotStoneId = -1;
+  state.lyingNote = '';
+  state.ruleNote = '';
+  state.delivery = null;
+  updateSlideSound(0, false);
   order = throwOrder(state.hammer, state.options.stonesPerEnd);
   throwIndex = 0;
   nextThrow();
@@ -158,7 +167,7 @@ function shotCallName(kind) {
 // order, so the release timing is the shot. Ping-pongs at the top.
 function beginCharge() {
   state.phase = 'charge';
-  state.aim.weight = 30;
+  state.aim.weight = 22;
   state.chargeDir = 1;
 }
 
@@ -192,6 +201,7 @@ function throwStone(angle, speed, spin) {
   state.stones.push(stone);
   state.activeStoneId = stone.id;
   state.thrownStoneId = stone.id;
+  state.delivery = { team: state.turnTeam, startMs: performance.now() };
   state.phase = 'slide';
   state.sweeping = false;
   trailAcc = 0;
@@ -357,7 +367,7 @@ window.addEventListener('keydown', (event) => {
     else if (state.phase === 'menu') startMatch();
   }
   if (key === 'r' && state.phase !== 'menu') startMatch();
-  if (key === 'enter' && state.phase === 'menu') startMatch();
+  if (key === 'enter' && (state.phase === 'menu' || state.phase === 'final')) startMatch();
 });
 
 window.addEventListener('keyup', (event) => {
@@ -389,6 +399,9 @@ function handleButton(id) {
     case 'menu': case 'quit-menu':
       state.phase = 'menu';
       state.paused = false;
+      state.banner = null;
+      state.message = '';
+      updateSlideSound(0, false);
       dressMenuSheet();
       break;
     case 'resume': state.paused = false; break;
@@ -415,7 +428,7 @@ function brushArc(x0, y0, x1, y1, bend) {
       x: x0 + (x1 - x0) * t,
       y: y0 + (y1 - y0) * t + Math.sin(t * Math.PI) * bend,
       angle: Math.atan2(y1 - y0, x1 - x0),
-      alpha: 0.35 + t * 0.65,
+      alpha: 0.55 + t * 0.45,
     });
   }
 }
@@ -453,11 +466,13 @@ function setupShotScene(name) {
     state.endIndex = 2;
     state.hammer = 1;
     state.turnTeam = 0;
-    state.stonesLeft = [5, 4];
+    state.stonesLeft = [4, 5];
     const sliding = placeStone(0, 806, SHEET.centreY + 30, 0.9);
     sliding.vx = 210;
     state.activeStoneId = sliding.id;
     state.sweeping = true;
+    state.sweepIntensity = 1;
+    state.delivery = { team: 0, startMs: performance.now() - 4000 };
     state.sweepCall = 'HURRY HARD!';
     state.aim.weight = weightForStopX(SHEET.teeX) - 3;
     state.aim.spin = 1;
@@ -475,6 +490,7 @@ function setupShotScene(name) {
     state.stonesLeft = [0, 0];
     const result = scoreEnd(state.stones);
     state.countingIds = result.counting;
+    state.lastEndScorer = result.team;
     banner('RED SCORES 2', 'Hammer changes hands', TEAMS[0].light, 999);
     state.banner.t = 1;
     state.message = '';
@@ -486,7 +502,7 @@ function setupShotScene(name) {
     state.turnTeam = 0;
     state.stonesLeft = [4, 4];
     state.aim.targetX = SHEET.teeX - 26;
-    state.aim.targetY = SHEET.centreY - 74;
+    state.aim.targetY = SHEET.centreY - 104;
     state.aim.spin = 1;
     state.aim.weight = weightForStopX(SHEET.teeX);
     updateAimAngle();
@@ -538,7 +554,7 @@ function frame(now) {
 
   if (!state.paused && !state.frozen) {
     if (state.phase === 'charge') {
-      state.aim.weight += state.chargeDir * dt * 34;
+      state.aim.weight += state.chargeDir * dt * 25;
       if (state.aim.weight >= 100) { state.aim.weight = 100; state.chargeDir = -1; }
       if (state.aim.weight <= 4) { state.aim.weight = 4; state.chargeDir = 1; }
     } else if (state.phase === 'aiAim') {
@@ -553,6 +569,11 @@ function frame(now) {
       if (phaseTimer > 3.0) afterEndBanner();
     }
   }
+  // Sweep intensity eases in and out so the sweepers lean into the call
+  // instead of snapping between jogging and scrubbing.
+  const sweepTarget = state.phase === 'slide' && state.sweeping ? 1 : 0;
+  const rate = state.frozen ? 1 : Math.min(1, dt * 7);
+  state.sweepIntensity += (sweepTarget - state.sweepIntensity) * rate;
   refreshPreview();
   drawFrame(g, state, now);
 }

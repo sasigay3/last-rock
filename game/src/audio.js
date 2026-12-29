@@ -134,9 +134,24 @@ export function playUiClick() {
 }
 
 // A small two-note chime when points go on the board; a low note for a blank.
+// A big end also gets a swell of crowd noise from the stands.
 export function playScore(points) {
   if (!ensureContext()) return;
   const t = ctx.currentTime;
+  if (points >= 2) {
+    const crowd = makeNoiseSource();
+    const band = ctx.createBiquadFilter();
+    band.type = 'bandpass';
+    band.frequency.value = 1100;
+    band.Q.value = 0.45;
+    const cg = ctx.createGain();
+    cg.gain.setValueAtTime(0.0001, t);
+    cg.gain.exponentialRampToValueAtTime(0.22, t + 0.35);
+    cg.gain.exponentialRampToValueAtTime(0.001, t + 1.6);
+    crowd.connect(band).connect(cg).connect(master);
+    crowd.start(t);
+    crowd.stop(t + 1.7);
+  }
   const notes = points > 0 ? [523.25, 659.25, 783.99] : [392, 329.63];
   notes.forEach((freq, i) => {
     const osc = ctx.createOscillator();

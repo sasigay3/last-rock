@@ -29,7 +29,11 @@ Keys: `P` shot preview, `M` sound, `Esc` pause, `R` restart.
 - `game/src/rules.js` — scoring, hammer, hog line, free guard zone.
 - `game/src/ai.js` — the opposing skip: lays out draws, guards, freezes
   and take-outs, simulates each, throws the best with human error.
-- `game/src/render.js` — pebbled ice, painted house, sweepers, scoreboard.
+- `game/src/curlers.js` — the people: joint-skeleton figures in team kit
+  (delivery lunge, sweeping stride, skip calling the line, celebrations),
+  poses blended so the thrower slides out and rises, sweepers lean in.
+- `game/src/render.js` — pebbled ice, painted house, brush trail,
+  scoreboard, and the cover, help and final screens.
 - `game/src/audio.js` — synthesised rumble, clack and brush; no audio files.
 - `game/src/main.js` — match flow and input.
 

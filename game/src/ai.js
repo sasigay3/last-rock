@@ -109,7 +109,7 @@ export function candidateShots(stones, team, context = {}) {
       out.push({
         kind: 'draw', spin, sweep: true,
         angle: aimAngle(t.x, t.y, spin),
-        speed: speedToStopAt(t.x) * 0.89,
+        speed: speedToStopAt(t.x) * 0.94,
       });
     }
   }

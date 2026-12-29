@@ -3,6 +3,7 @@
 // around the match. One canvas, logical 1280x720, scaled to fit the window.
 
 import { FIELD, SHEET, RINGS, TEAMS, weightForStopX } from './config.js';
+import { POSES, blendPoses, drawCurler, drawIceSpray, drawBust } from './curlers.js';
 
 const FONT = '"Avenir Next", "Segoe UI", system-ui, sans-serif';
 let iceCanvas = null;
@@ -22,9 +23,9 @@ function paintIce() {
   g.fillStyle = arena;
   g.fillRect(0, 0, FIELD.width, FIELD.height);
 
-  // Boards with painted banners, top and bottom.
+  // Boards with painted banners along the top; the bottom stays dark
+  // arena so the message line and weight meter own that edge.
   drawBoards(g, 104, true);
-  drawBoards(g, 584, false);
 
   // The sheet itself.
   const ice = g.createLinearGradient(0, SHEET.top, 0, SHEET.bottom);
@@ -67,7 +68,7 @@ function paintIce() {
   // The near house at the delivery end, faded under the ice — a real sheet
   // has a house at both ends; this end is only where stones are thrown from.
   g.save();
-  g.globalAlpha = 0.32;
+  g.globalAlpha = 0.17;
   for (const ring of RINGS) {
     g.beginPath();
     g.arc(216, SHEET.centreY, SHEET.houseR * ring.frac, 0, Math.PI * 2);
@@ -76,7 +77,13 @@ function paintIce() {
   }
   g.restore();
 
-  // House rings, outside in.
+  // Free guard zone tint between hog line and house, so the protected
+  // ground reads at a glance.
+  g.fillStyle = 'rgba(46,111,183,0.055)';
+  g.fillRect(SHEET.hogX, SHEET.top, SHEET.teeX - SHEET.hogX, SHEET.bottom - SHEET.top);
+
+  // House rings, outside in, each with a gloss arc where the arena light
+  // catches the painted ice.
   for (const ring of RINGS) {
     g.beginPath();
     g.arc(SHEET.teeX, SHEET.centreY, SHEET.houseR * ring.frac, 0, Math.PI * 2);
@@ -85,7 +92,41 @@ function paintIce() {
     g.strokeStyle = 'rgba(20,40,60,0.35)';
     g.lineWidth = 1.5;
     g.stroke();
+    g.beginPath();
+    g.arc(SHEET.teeX, SHEET.centreY, SHEET.houseR * ring.frac - 3, Math.PI * 1.08, Math.PI * 1.62);
+    g.strokeStyle = 'rgba(255,255,255,0.28)';
+    g.lineWidth = 3;
+    g.stroke();
   }
+
+  // Long sheen bands raking across the sheet from the arena lights.
+  g.save();
+  g.beginPath();
+  g.rect(SHEET.left, SHEET.top, SHEET.right - SHEET.left, SHEET.bottom - SHEET.top);
+  g.clip();
+  for (const [sx, w, a] of [[180, 210, 0.10], [560, 130, 0.07], [900, 260, 0.09]]) {
+    const sheen = g.createLinearGradient(sx, SHEET.top, sx + w, SHEET.bottom);
+    sheen.addColorStop(0, 'rgba(255,255,255,0)');
+    sheen.addColorStop(0.5, `rgba(255,255,255,${a})`);
+    sheen.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = sheen;
+    g.beginPath();
+    g.moveTo(sx, SHEET.bottom);
+    g.lineTo(sx + w * 0.55, SHEET.top);
+    g.lineTo(sx + w, SHEET.top);
+    g.lineTo(sx + w * 0.45, SHEET.bottom);
+    g.closePath();
+    g.fill();
+  }
+  // Cold blue pools in the corners of the sheet.
+  for (const [cx, cy] of [[SHEET.left + 60, SHEET.top + 40], [SHEET.right - 60, SHEET.bottom - 40]]) {
+    const pool = g.createRadialGradient(cx, cy, 10, cx, cy, 260);
+    pool.addColorStop(0, 'rgba(110,160,205,0.16)');
+    pool.addColorStop(1, 'rgba(110,160,205,0)');
+    g.fillStyle = pool;
+    g.fillRect(cx - 260, cy - 260, 520, 520);
+  }
+  g.restore();
   // Button cross.
   g.strokeStyle = 'rgba(20,40,60,0.5)';
   g.lineWidth = 2;
@@ -191,6 +232,17 @@ export function drawStone(g, s, opts = {}) {
   g.strokeStyle = 'rgba(255,255,255,0.20)';
   g.lineWidth = r * 0.16;
   g.stroke();
+  // Granite speckle, fixed per stone so it does not swim as it slides.
+  let speck = (s.id ?? 1) * 2654435761 % 4294967296;
+  const srand = () => (speck = (speck * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+  for (let i = 0; i < 14; i++) {
+    const a = srand() * Math.PI * 2;
+    const d = r * (0.35 + srand() * 0.58);
+    g.beginPath();
+    g.arc(s.x + Math.cos(a) * d, s.y + Math.sin(a) * d, r * 0.055, 0, Math.PI * 2);
+    g.fillStyle = srand() > 0.5 ? 'rgba(255,255,255,0.28)' : 'rgba(18,26,36,0.30)';
+    g.fill();
+  }
   // Handle, turned by the stone's rotation.
   g.save();
   g.translate(s.x, s.y);
@@ -204,55 +256,143 @@ export function drawStone(g, s, opts = {}) {
   g.fillStyle = 'rgba(255,255,255,0.35)';
   roundRect(g, -r * 0.5, -r * 0.2, r * 1.0, r * 0.16, r * 0.08);
   g.fill();
+  // Grip ridges across the handle.
+  g.strokeStyle = 'rgba(20,16,10,0.35)';
+  g.lineWidth = Math.max(1, r * 0.07);
+  for (const gx of [-0.3, 0, 0.3]) {
+    g.beginPath();
+    g.moveTo(r * gx, -r * 0.2);
+    g.lineTo(r * gx, r * 0.2);
+    g.stroke();
+  }
   g.restore();
 }
 
-function drawSweeper(g, x, y, team, phase, flip) {
-  const scrub = Math.sin(phase) * 5;
-  g.save();
-  g.translate(x, y);
-  g.scale(1.4, 1.4 * flip);
-  // Legs in a skating stride.
-  g.strokeStyle = '#22303f';
-  g.lineWidth = 5;
-  g.lineCap = 'round';
-  g.beginPath();
-  g.moveTo(0, 6); g.lineTo(-11, 17);
-  g.moveTo(0, 6); g.lineTo(9, 16);
-  g.stroke();
-  // Body leaning into the brush.
-  g.strokeStyle = TEAMS[team].handle;
-  g.lineWidth = 9;
-  g.beginPath();
-  g.moveTo(-2, 7);
-  g.lineTo(7, -9);
-  g.stroke();
-  // Head with team cap.
-  g.beginPath();
-  g.arc(10, -14, 6, 0, Math.PI * 2);
-  g.fillStyle = '#e8b98d';
-  g.fill();
-  g.beginPath();
-  g.arc(10, -16, 6, Math.PI, Math.PI * 2);
-  g.fillStyle = TEAMS[team].dark;
-  g.fill();
-  // Arms and broom, scrubbing ahead of the stone.
-  g.strokeStyle = '#22303f';
-  g.lineWidth = 4;
-  g.beginPath();
-  g.moveTo(6, -6);
-  g.lineTo(20 + scrub, 12);
-  g.stroke();
-  g.strokeStyle = '#7a5a34';
-  g.lineWidth = 3.5;
-  g.beginPath();
-  g.moveTo(14 + scrub, -2);
-  g.lineTo(26 + scrub, 20);
-  g.stroke();
-  g.fillStyle = '#2e6fb7';
-  roundRect(g, 18 + scrub, 18, 17, 6, 3);
-  g.fill();
-  g.restore();
+// ---- people on the ice -------------------------------------------------------
+// Roster spots: 0 thrower, 1/2 sweepers, 3 skip. The two skips hold the
+// house end for the whole end — the throwing skip points the line and
+// windmills the sweep call, the other watches with arms folded.
+
+const SKIP_SPOT = { x: SHEET.teeX + 124, dy: 90 };
+
+// Fixed spots per team — red above the house, yellow below — so nobody
+// teleports between throws; only the commanding pose follows the turn.
+function drawSkips(g, state, timeMs) {
+  const phase = timeMs / 1000;
+  const calling = state.phase === 'slide' ? (state.sweepIntensity ?? 0) : 0;
+  for (const team of [0, 1]) {
+    const y = SHEET.centreY + (team === 0 ? -SKIP_SPOT.dy : SKIP_SPOT.dy);
+    const commanding = team === state.turnTeam;
+    drawCurler(g, SKIP_SPOT.x, y, {
+      team, spot: 3, scale: 1.0, facing: -1,
+      pose: commanding ? POSES.skip(phase, calling) : POSES.watch(phase, true),
+      effort: commanding ? calling * 0.8 : 0,
+    });
+  }
+}
+
+// The thrower: crouched in the hack while aiming, coiling as the weight
+// meter charges, then the delivery lunge sliding out behind the stone and
+// rising to watch it go.
+function drawThrower(g, state, timeMs) {
+  const team = state.turnTeam;
+  if (state.phase === 'aim' || state.phase === 'charge' || state.phase === 'aiAim') {
+    const rock = Math.sin(timeMs / 900) * 1.1;
+    let pose = POSES.crouch(rock);
+    if (state.phase === 'charge') {
+      const coil = Math.min(0.38, Math.max(0, (state.aim.weight - 30) / 70) * 0.38);
+      pose = blendPoses(pose, POSES.deliver(0.55), coil);
+    }
+    drawCurler(g, SHEET.hackX - 16, SHEET.centreY + 10, {
+      team, spot: 0, scale: 1.06, pose, effort: 0.15,
+    });
+    return;
+  }
+  if (state.phase === 'slide' && state.delivery) {
+    const t = (timeMs - state.delivery.startMs) / 1000;
+    if (t > 3.2) return;
+    const active = state.stones.find((s) => s.id === state.activeStoneId && s.inPlay);
+    // Slide out fast, ease to a stop, never overtake the stone.
+    const travel = 215 * (1 - Math.exp(-t * 2.1));
+    let x = SHEET.hackX - 16 + travel;
+    if (active) x = Math.min(x, active.x - 78);
+    const rise = Math.min(1, Math.max(0, (t - 1.05) / 0.85));
+    const pose = blendPoses(POSES.deliver(Math.min(1, t * 2.4)),
+      POSES.watch(timeMs / 1000, false), rise * rise);
+    drawCurler(g, x, SHEET.centreY + 10 + rise * 22, {
+      team: state.delivery.team, spot: 0, scale: 1.06, pose, effort: 0.35,
+    });
+    if (t < 1.2) {
+      drawIceSpray(g, x + 44, SHEET.centreY + 12, timeMs, 0.5 * (1 - t / 1.2), -1);
+    }
+  }
+}
+
+// The two sweepers working the sliding stone. They jog alongside with
+// brushes up until the call comes, then lean in and scrub, spray flying.
+function drawSweepers(g, state, timeMs) {
+  const active = state.stones.find((s) => s.id === state.activeStoneId && s.inPlay);
+  if (!active || state.phase !== 'slide') return;
+  const speed = Math.hypot(active.vx ?? 0, active.vy ?? 0);
+  // Sweepers wait down-sheet and run in from the sides once the stone is
+  // away, so they never pile onto the thrower in the hack.
+  const join = Math.min(1, Math.max(0, (active.x - (SHEET.hackX + 150)) / 260));
+  if (join <= 0) return;
+  const intensity = (state.sweepIntensity ?? 0) * Math.min(1, speed / 60) * join;
+  const phase = timeMs / 150;
+  // Staggered so the two bodies never merge into one silhouette.
+  const spots = [
+    { dy: -30, dx: -40, spot: 1, side: 1, off: 0 },
+    { dy: 30, dx: -22, spot: 2, side: -1, off: 2.4 },
+  ];
+  for (const s of spots) {
+    const pose = POSES.sweep(phase + s.off, intensity, s.side);
+    const dy = s.dy * (1 + (1 - join) * 1.15);
+    drawCurler(g, active.x + s.dx - (1 - join) * 36, active.y + dy, {
+      team: active.team, spot: s.spot, scale: 1.02, pose,
+      effort: intensity,
+    });
+    if (intensity > 0.1) {
+      drawIceSpray(g, active.x + 18, active.y + dy + s.side * -8,
+        timeMs + s.off * 100, intensity, 1);
+    }
+  }
+  if (state.sweeping && intensity > 0.25) {
+    g.font = `900 21px ${FONT}`;
+    g.textAlign = 'center';
+    g.fillStyle = '#ffffff';
+    g.strokeStyle = 'rgba(20,60,100,0.85)';
+    g.lineWidth = 5;
+    const label = state.sweepCall ?? 'SWEEP!';
+    const labelY = Math.max(SHEET.top + 24, active.y - 88);
+    g.strokeText(label, active.x + 92, labelY);
+    g.fillText(label, active.x + 92, labelY);
+  }
+}
+
+// End scored: the scoring skip celebrates by the house, the other skip
+// takes it standing. A blank end, both just watch the stones come off.
+function drawEndPeople(g, state, timeMs) {
+  const phase = timeMs / 1000;
+  const scorer = state.lastEndScorer;
+  for (const team of [0, 1]) {
+    const y = SHEET.centreY + (team === 0 ? -SKIP_SPOT.dy : SKIP_SPOT.dy);
+    drawCurler(g, SKIP_SPOT.x, y, {
+      team, spot: 3, scale: 1.0, facing: -1,
+      pose: team === scorer ? POSES.celebrate(phase) : POSES.watch(phase, true),
+      effort: team === scorer ? 0.7 : 0,
+    });
+  }
+  if (scorer >= 0) {
+    drawCurler(g, SHEET.teeX - 148, SHEET.centreY - 112, {
+      team: scorer, spot: 1, scale: 0.98, facing: 1,
+      pose: POSES.celebrate(phase + 1.3), effort: 0.6,
+    });
+    drawCurler(g, SHEET.teeX - 148, SHEET.centreY + 132, {
+      team: scorer, spot: 2, scale: 0.98, facing: 1,
+      pose: POSES.celebrate(phase + 2.6), effort: 0.6,
+    });
+  }
 }
 
 // Brush marks left on the ice where the sweepers worked.
@@ -261,11 +401,11 @@ function drawBrushTrail(g, trail) {
     g.save();
     g.translate(mark.x, mark.y);
     g.rotate(mark.angle);
-    g.fillStyle = `rgba(120,175,220,${0.20 * mark.alpha})`;
+    g.fillStyle = `rgba(120,175,220,${0.17 * mark.alpha})`;
     g.beginPath();
     g.ellipse(0, 0, 20, 9, 0, 0, Math.PI * 2);
     g.fill();
-    g.strokeStyle = `rgba(255,255,255,${0.5 * mark.alpha})`;
+    g.strokeStyle = `rgba(255,255,255,${0.42 * mark.alpha})`;
     g.lineWidth = 1.4;
     for (let i = -2; i <= 2; i++) {
       g.beginPath();
@@ -288,7 +428,9 @@ function drawScoreboard(g, state) {
 
   for (const team of TEAMS) {
     const left = team.id === 0;
-    const x = left ? 34 : FIELD.width - 34;
+    const x = left ? 80 : FIELD.width - 80;
+    // The skip's bust beside the team name.
+    drawBust(g, left ? 48 : FIELD.width - 48, 40, team.id, 3);
     g.textAlign = left ? 'left' : 'right';
     g.font = `800 21px ${FONT}`;
     g.fillStyle = team.light;
@@ -328,7 +470,7 @@ function drawScoreboard(g, state) {
       g.font = `800 14px ${FONT}`;
       g.fillStyle = '#9fd0ff';
       g.textAlign = left ? 'left' : 'right';
-      g.fillText('● TO THROW', left ? 92 : FIELD.width - 92, 78);
+      g.fillText('● TO THROW', left ? 122 : FIELD.width - 122, 78);
     }
   }
 
@@ -439,7 +581,7 @@ export function weightName(weight) {
   if (weight < guard - 4) return 'SHORT';
   if (weight < (guard + draw) / 2) return 'GUARD';
   if (weight < draw + 5) return 'DRAW';
-  if (weight < (draw + hit) / 2) return 'FIRM';
+  if (weight < hit - 3) return 'FIRM';
   return 'TAKE-OUT';
 }
 
@@ -504,14 +646,75 @@ function button(g, state, id, x, y, w, h, label, opts = {}) {
   state.buttons.push({ id, x, y, w, h });
 }
 
-function drawMenu(g, state) {
+// The cover: the sheet dressed as a title screen — a red delivery in full
+// lunge in the foreground, yellow sweepers working their stone into the
+// house, the red skip calling it from the far end, all under arena light.
+function drawMenuHero(g, timeMs) {
+  const phase = timeMs / 1000;
+  // Spotlight pool on the ice, right of the title panel.
+  const spot = g.createRadialGradient(920, 380, 60, 920, 380, 470);
+  spot.addColorStop(0, 'rgba(255,252,235,0.20)');
+  spot.addColorStop(1, 'rgba(255,252,235,0)');
+  g.fillStyle = spot;
+  g.fillRect(450, 96, FIELD.width - 450, FIELD.height - 96);
+
+  // Yellow sweepers and their stone, mid-house.
+  drawStone(g, { id: 901, team: 1, x: 1006, y: SHEET.centreY + 6, angle: 0.8 });
+  drawCurler(g, 918, SHEET.centreY - 34, {
+    team: 1, spot: 1, scale: 1.12, pose: POSES.sweep(phase * 6.7, 1, 1), effort: 1,
+  });
+  drawCurler(g, 928, SHEET.centreY + 46, {
+    team: 1, spot: 2, scale: 1.12, pose: POSES.sweep(phase * 6.7 + 2.4, 1, -1), effort: 1,
+  });
+  drawIceSpray(g, 972, SHEET.centreY - 34, timeMs, 0.9, 1);
+  drawIceSpray(g, 982, SHEET.centreY + 46, timeMs + 240, 0.9, 1);
+
+  // Red skip at the house end, arm up calling the sweep.
+  drawCurler(g, SKIP_SPOT.x, SHEET.centreY - SKIP_SPOT.dy, {
+    team: 0, spot: 3, scale: 1.0, facing: -1,
+    pose: POSES.skip(phase, 0.85), effort: 0.7,
+  });
+
+  // Foreground, nearer the viewer: the red thrower at full stretch, stone
+  // just leaving the hand ahead of the slider shoe, broom trailing.
+  drawCurler(g, 688, 566, {
+    team: 0, spot: 0, scale: 1.62, pose: POSES.deliver(1), effort: 0.45,
+  });
+  drawStone(g, { id: 900, team: 0, x: 788, y: 548, angle: 0.5 }, { scale: 1.62 });
+  drawIceSpray(g, 776, 570, timeMs, 0.55, -1);
+}
+
+function drawMenu(g, state, timeMs) {
+  // Title screen, not a paused match: the scoreboard stays hidden and the
+  // whole sheet is the cover art behind the panel.
   g.fillStyle = 'rgba(6,10,16,0.30)';
-  g.fillRect(0, 96, FIELD.width, FIELD.height - 96);
-  panel(g, 70, 150, 470, 440);
+  g.fillRect(0, 0, FIELD.width, FIELD.height);
+  // Championship bunting strung over the sheet.
+  const flagColours = ['#c73e3a', '#e8b93c', '#2e6fb7', '#f4f9fc'];
+  g.strokeStyle = 'rgba(200,220,240,0.5)';
+  g.lineWidth = 2;
+  g.beginPath();
+  g.moveTo(0, 14);
+  g.quadraticCurveTo(640, 58, FIELD.width, 14);
+  g.stroke();
+  for (let i = 0; i < 28; i++) {
+    const t = (i + 0.5) / 28;
+    const fx = t * FIELD.width;
+    const fy = 14 + 2 * 44 * t * (1 - t);
+    g.fillStyle = flagColours[i % flagColours.length];
+    g.beginPath();
+    g.moveTo(fx - 13, fy);
+    g.lineTo(fx + 13, fy);
+    g.lineTo(fx, fy + 26);
+    g.closePath();
+    g.fill();
+  }
+  drawMenuHero(g, timeMs);
+  panel(g, 70, 138, 470, 452);
   g.textAlign = 'left';
-  g.font = `900 58px ${FONT}`;
+  g.font = `900 66px ${FONT}`;
   g.fillStyle = '#f4f9fc';
-  g.fillText('LAST ROCK', 104, 222);
+  g.fillText('LAST ROCK', 100, 216);
   g.font = `700 19px ${FONT}`;
   g.fillStyle = '#9fd0ff';
   g.fillText('A curling duel — draw, guard, take out,', 106, 254);
@@ -589,9 +792,25 @@ function drawBanner(g, state) {
   g.restore();
 }
 
-function drawFinal(g, state) {
+function drawFinal(g, state, timeMs) {
   g.fillStyle = 'rgba(6,10,16,0.62)';
   g.fillRect(0, 96, FIELD.width, FIELD.height - 96);
+  const [red0, yellow0] = state.scores.map((s) => s.reduce((a, b) => a + b, 0));
+  const winTeam = red0 === yellow0 ? 0 : red0 > yellow0 ? 0 : 1;
+  const phase = timeMs / 1000;
+  // The winning rink flanks the result panel; the losers stand it out.
+  drawCurler(g, 196, 470, {
+    team: winTeam, spot: 3, scale: 1.55, facing: 1,
+    pose: POSES.celebrate(phase), effort: 0.8,
+  });
+  drawCurler(g, 1086, 470, {
+    team: winTeam, spot: 1, scale: 1.55, facing: -1,
+    pose: POSES.celebrate(phase + 1.4), effort: 0.8,
+  });
+  drawCurler(g, 1086, 300, {
+    team: 1 - winTeam, spot: 3, scale: 1.15, facing: -1,
+    pose: POSES.watch(phase, true),
+  });
   panel(g, 330, 176, 620, 368);
   const [red, yellow] = state.scores.map((s) => s.reduce((a, b) => a + b, 0));
   const winner = red === yellow ? -1 : red > yellow ? 0 : 1;
@@ -647,8 +866,12 @@ export function drawFrame(g, state, timeMs) {
     if (state.previewOn && state.previewPath) {
       // The preview reads the line, not the result: dots fade out past the
       // hog line, so weight is still the thrower's to judge.
+      const firstTouch = state.previewPath.findIndex((p) => p.touched);
       state.previewPath.forEach((p, i) => {
         if (i % 2 || p.x > SHEET.hogX + 150) return;
+        // Stop just past first contact: the deflection after a hit is the
+        // thrower's surprise to keep, and a long red arc reads as a glitch.
+        if (firstTouch >= 0 && i > firstTouch + 8) return;
         g.beginPath();
         g.arc(p.x, p.y, 3.2, 0, Math.PI * 2);
         g.fillStyle = p.touched ? 'rgba(199,62,58,0.75)' : 'rgba(46,111,183,0.55)';
@@ -659,15 +882,48 @@ export function drawFrame(g, state, timeMs) {
     drawStone(g, { team: state.turnTeam, x: SHEET.hackX, y: SHEET.centreY, angle: aim.spin * 0.6 });
   }
 
+  // People behind the stones: both skips at the house end, the thrower in
+  // or sliding out of the hack. The menu and final screens stage their own.
+  if (state.phase === 'endBanner') {
+    drawEndPeople(g, state, timeMs);
+  } else if (state.phase !== 'menu' && state.phase !== 'final') {
+    drawSkips(g, state, timeMs);
+    drawThrower(g, state, timeMs);
+    // Sweepers under the stones, so the sliding stone is never hidden
+    // behind a body or a brush.
+    drawSweepers(g, state, timeMs);
+  }
+
+  // Polished streak behind the sliding stone where it has run.
+  const sliding = state.stones.find((s) => s.id === state.activeStoneId && s.inPlay);
+  if (sliding && state.phase === 'slide') {
+    const speed = Math.hypot(sliding.vx ?? 0, sliding.vy ?? 0);
+    if (speed > 40) {
+      const back = Math.min(120, speed * 0.32);
+      const ang = Math.atan2(sliding.vy, sliding.vx);
+      g.save();
+      g.translate(sliding.x, sliding.y);
+      g.rotate(ang);
+      const streak = g.createLinearGradient(-back, 0, 0, 0);
+      streak.addColorStop(0, 'rgba(150,195,230,0)');
+      streak.addColorStop(1, 'rgba(150,195,230,0.35)');
+      g.fillStyle = streak;
+      g.beginPath();
+      g.ellipse(-back / 2, 0, back / 2, SHEET.stoneR * 0.72, 0, 0, Math.PI * 2);
+      g.fill();
+      g.restore();
+    }
+  }
+
   // Stones at rest and sliding, far ones first for a hint of depth.
   const sorted = [...state.stones].filter((s) => s.inPlay).sort((a, b) => a.y - b.y);
   for (const s of sorted) {
     if (state.countingIds?.includes(s.id)) {
-      const pulse = 1 + Math.sin(timeMs / 220) * 0.12;
+      const pulse = 1 + Math.sin(timeMs / 220) * 0.1;
       g.beginPath();
-      g.arc(s.x, s.y, SHEET.stoneR * 1.55 * pulse, 0, Math.PI * 2);
+      g.arc(s.x, s.y, SHEET.stoneR * 1.38 * pulse, 0, Math.PI * 2);
       g.strokeStyle = TEAMS[s.team].light;
-      g.lineWidth = 3.5;
+      g.lineWidth = 3;
       g.stroke();
     }
     drawStone(g, s);
@@ -682,25 +938,7 @@ export function drawFrame(g, state, timeMs) {
     }
   }
 
-  // Sweepers working the sliding stone.
-  const active = state.stones.find((s) => s.id === state.activeStoneId && s.inPlay);
-  if (active && state.phase === 'slide') {
-    const phase = timeMs / 46;
-    drawSweeper(g, active.x + 6, active.y - 44, active.team, phase, 1);
-    drawSweeper(g, active.x + 6, active.y + 44, active.team, phase + 2.4, -1);
-    if (state.sweeping) {
-      g.font = `900 21px ${FONT}`;
-      g.textAlign = 'center';
-      g.fillStyle = '#ffffff';
-      g.strokeStyle = 'rgba(20,60,100,0.85)';
-      g.lineWidth = 5;
-      const label = state.sweepCall ?? 'SWEEP!';
-      g.strokeText(label, active.x + 30, active.y - 62);
-      g.fillText(label, active.x + 30, active.y - 62);
-    }
-  }
-
-  drawScoreboard(g, state);
+  if (state.phase !== 'menu') drawScoreboard(g, state);
   if (state.phase !== 'menu' && state.phase !== 'final') {
     drawWeightMeter(g, state);
     drawHouseInset(g, state);
@@ -727,8 +965,8 @@ export function drawFrame(g, state, timeMs) {
     g.fillText(state.message, 640, 597);
   }
 
-  if (state.phase === 'menu') drawMenu(g, state);
-  if (state.phase === 'final') drawFinal(g, state);
+  if (state.phase === 'menu') drawMenu(g, state, timeMs);
+  if (state.phase === 'final') drawFinal(g, state, timeMs);
   if (state.showHelp) drawHelp(g, state);
   if (state.paused && state.phase !== 'menu') {
     g.fillStyle = 'rgba(6,10,16,0.6)';

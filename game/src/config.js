@@ -36,7 +36,7 @@ export const TEAMS = [
 // late. Sweeping warms the ice: less friction, less curl.
 export const ICE = {
   friction: 52,          // px/s^2, plain ice
-  sweptFriction: 0.8,    // multiplier while sweeping
+  sweptFriction: 0.89,   // multiplier while sweeping: carries ~12% farther
   curlAccel: 10.5,         // px/s^2 at full spin, late in the slide
   sweptCurl: 0.65,       // multiplier while sweeping
   restitution: 0.94,     // stone-on-stone bounciness
