@@ -811,7 +811,7 @@ function drawFinal(g, state, timeMs) {
     team: 1 - winTeam, spot: 3, scale: 1.15, facing: -1,
     pose: POSES.watch(phase, true),
   });
-  panel(g, 330, 176, 620, 368);
+  panel(g, 330, 164, 620, 404);
   const [red, yellow] = state.scores.map((s) => s.reduce((a, b) => a + b, 0));
   const winner = red === yellow ? -1 : red > yellow ? 0 : 1;
   g.textAlign = 'center';
@@ -824,10 +824,20 @@ function drawFinal(g, state, timeMs) {
   g.font = `700 19px ${FONT}`;
   g.fillStyle = '#c9dcee';
   const endsLine = state.scores[0].map((v, i) => `${v}:${state.scores[1][i]}`).join('   ');
-  g.fillText(`Ends  ${endsLine}`, 640, 372);
-  g.fillText(state.finalNote ?? '', 640, 406);
-  button(g, state, 'rematch', 440, 446, 190, 50, 'REMATCH', { primary: true });
-  button(g, state, 'menu', 650, 446, 190, 50, 'MAIN MENU');
+  g.fillText(`Ends  ${endsLine}`, 640, 366);
+  g.fillText(state.finalNote ?? '', 640, 398);
+  // What each rink made, for the post-match argument.
+  if (state.stats?.some((s) => s.throws > 0)) {
+    g.font = `700 16px ${FONT}`;
+    state.stats.forEach((s, team) => {
+      g.fillStyle = TEAMS[team].light;
+      g.fillText(
+        `${TEAMS[team].name}  ${s.inHouse} in the house · ${s.takeouts} take-outs · ${s.guards} guards`,
+        640, 430 + team * 24);
+    });
+  }
+  button(g, state, 'rematch', 440, 492, 190, 50, 'REMATCH', { primary: true });
+  button(g, state, 'menu', 650, 492, 190, 50, 'MAIN MENU');
 }
 
 // ---- the whole frame ---------------------------------------------------------

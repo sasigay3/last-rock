@@ -6,7 +6,7 @@
 
 import { FIELD, SHEET, TEAMS, ICE, DIFFICULTIES, MATCH_DEFAULTS, speedForWeight, weightForSpeed, weightForStopX } from './config.js';
 import { makeStone, releaseStone, stepStones, simulateShot, stoneSpeed, anyMoving, cloneStones } from './physics.js';
-import { scoreEnd, lyingShot, nextHammer, hogLineViolation, freeGuardViolation, throwOrder } from './rules.js';
+import { scoreEnd, lyingShot, nextHammer, hogLineViolation, freeGuardViolation, throwOrder, inHouse, inFreeGuardZone } from './rules.js';
 import { chooseAiShot } from './ai.js';
 import { drawFrame, weightName } from './render.js';
 import { unlockAudio, toggleMute, updateSlideSound, playClack, playRelease, playUiClick, playScore } from './audio.js';
@@ -45,6 +45,7 @@ const state = {
   chargeDir: 1,
   activeStoneId: -1,
   delivery: null,        // { team, startMs } for the thrower's slide-out
+  stats: null,           // per-team throws / in-house / takeouts / guards
   sweepIntensity: 0,     // smoothed 0..1, drives sweeper lean and scrub
   lastEndScorer: -1,
   sweeping: false,
@@ -93,6 +94,7 @@ function startMatch() {
   state.difficultyLabel = DIFFICULTIES[state.difficulty].label;
   state.endsTotal = state.options.ends;
   state.scores = [[], []];
+  state.stats = [0, 1].map(() => ({ throws: 0, inHouse: 0, takeouts: 0, guards: 0 }));
   state.endIndex = 0;
   state.extraEnd = false;
   state.hammer = rng() < 0.5 ? 0 : 1;
@@ -234,6 +236,21 @@ function resolveThrow() {
   // cannot block the next delivery.
   for (const s of state.stones) {
     if (s.inPlay && s.x < SHEET.hogX - 300) s.inPlay = false;
+  }
+
+  // Match stats for the final panel: what each rink actually made.
+  if (state.stats && thrown) {
+    const mine = state.stats[state.turnTeam];
+    mine.throws++;
+    if (!guard) {
+      if (thrown.inPlay && inHouse(thrown)) mine.inHouse++;
+      else if (thrown.inPlay && inFreeGuardZone(thrown)) mine.guards++;
+      for (const prev of beforeThrow) {
+        if (prev.team === state.turnTeam || !prev.inPlay) continue;
+        const now = state.stones.find((s) => s.id === prev.id);
+        if (now && !now.inPlay) mine.takeouts++;
+      }
+    }
   }
   const lying = lyingShot(state.stones);
   state.shotStoneId = lying ? lying.stone.id : -1;
