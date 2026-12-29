@@ -303,8 +303,8 @@ function drawThrower(g, state, timeMs) {
       const coil = Math.min(0.38, Math.max(0, (state.aim.weight - 30) / 70) * 0.38);
       pose = blendPoses(pose, POSES.deliver(0.55), coil);
     }
-    drawCurler(g, SHEET.hackX - 16, SHEET.centreY + 10, {
-      team, spot: 0, scale: 1.06, pose, effort: 0.15,
+    drawCurler(g, SHEET.hackX - 12, SHEET.centreY + 12, {
+      team, spot: 0, scale: 1.18, pose, effort: 0.15,
     });
     return;
   }
@@ -314,13 +314,13 @@ function drawThrower(g, state, timeMs) {
     const active = state.stones.find((s) => s.id === state.activeStoneId && s.inPlay);
     // Slide out fast, ease to a stop, never overtake the stone.
     const travel = 215 * (1 - Math.exp(-t * 2.1));
-    let x = SHEET.hackX - 16 + travel;
+    let x = SHEET.hackX - 12 + travel;
     if (active) x = Math.min(x, active.x - 78);
     const rise = Math.min(1, Math.max(0, (t - 1.05) / 0.85));
     const pose = blendPoses(POSES.deliver(Math.min(1, t * 2.4)),
       POSES.watch(timeMs / 1000, false), rise * rise);
     drawCurler(g, x, SHEET.centreY + 10 + rise * 22, {
-      team: state.delivery.team, spot: 0, scale: 1.06, pose, effort: 0.35,
+      team: state.delivery.team, spot: 0, scale: 1.18, pose, effort: 0.3,
     });
     if (t < 1.2) {
       drawIceSpray(g, x + 44, SHEET.centreY + 12, timeMs, 0.5 * (1 - t / 1.2), -1);
@@ -384,8 +384,8 @@ function drawEndPeople(g, state, timeMs) {
     });
   }
   if (scorer >= 0) {
-    drawCurler(g, SHEET.teeX - 148, SHEET.centreY - 112, {
-      team: scorer, spot: 1, scale: 0.98, facing: 1,
+    drawCurler(g, SHEET.teeX - 148, SHEET.centreY - 96, {
+      team: scorer, spot: 1, scale: 0.92, facing: 1,
       pose: POSES.celebrate(phase + 1.3), effort: 0.6,
     });
     drawCurler(g, SHEET.teeX - 148, SHEET.centreY + 132, {
@@ -675,13 +675,13 @@ function drawMenuHero(g, timeMs) {
     pose: POSES.skip(phase, 0.85), effort: 0.7,
   });
 
-  // Foreground, nearer the viewer: the red thrower at full stretch, stone
-  // just leaving the hand ahead of the slider shoe, broom trailing.
-  drawCurler(g, 688, 566, {
-    team: 0, spot: 0, scale: 1.62, pose: POSES.deliver(1), effort: 0.45,
+  // Foreground, nearer the viewer: the red thrower at full stretch, the
+  // cover's subject, stone just leaving the hand ahead of the slider shoe.
+  drawCurler(g, 742, 588, {
+    team: 0, spot: 0, scale: 2.05, pose: POSES.deliver(1), effort: 0.3,
   });
-  drawStone(g, { id: 900, team: 0, x: 788, y: 548, angle: 0.5 }, { scale: 1.62 });
-  drawIceSpray(g, 776, 570, timeMs, 0.55, -1);
+  drawStone(g, { id: 900, team: 0, x: 864, y: 566, angle: 0.5 }, { scale: 2.05 });
+  drawIceSpray(g, 850, 592, timeMs, 0.55, -1);
 }
 
 function drawMenu(g, state, timeMs) {

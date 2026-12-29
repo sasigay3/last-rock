@@ -62,17 +62,31 @@ function drawShoe(g, x, y, angle, kind, kit) {
   g.rotate(angle);
   // Sole: the slider's pale Teflon plate with a blue edge, the gripper's
   // black rubber with red tread — readable even at match scale.
-  g.fillStyle = kind === 'slider' ? '#eef4f9' : '#11161c';
+  g.fillStyle = kind === 'slider' ? '#f2f7fb' : '#11161c';
   g.beginPath();
-  g.roundRect(-8.5, -3.4, 20, 6, 2.6);
+  if (kind === 'slider') {
+    // Teflon slider plate, toe kicked up at the front.
+    g.moveTo(-8.5, -3.6);
+    g.lineTo(7, -3.6);
+    g.quadraticCurveTo(12.5, -3.4, 12, 0.4);
+    g.quadraticCurveTo(11.8, 2.8, 8, 2.8);
+    g.lineTo(-7, 2.8);
+    g.quadraticCurveTo(-9.2, 0, -8.5, -3.6);
+  } else {
+    g.roundRect(-8.5, -3.4, 20, 6, 2.6);
+  }
+  g.closePath();
   g.fill();
   if (kind === 'slider') {
-    g.strokeStyle = '#7fb2dd';
-    g.lineWidth = 1.6;
+    g.strokeStyle = '#5f9fd6';
+    g.lineWidth = 1.8;
     g.stroke();
   } else {
-    g.fillStyle = 'rgba(199,62,58,0.75)';
+    // Gripper: red tread blocks and a heel grabber.
+    g.fillStyle = 'rgba(199,62,58,0.85)';
     for (let i = 0; i < 4; i++) g.fillRect(-6.5 + i * 4.6, 0.7, 2.4, 1.5);
+    g.fillStyle = '#232c38';
+    g.fillRect(-9.5, -1, 3.4, 3.6);
   }
   // Upper, toe cap, heel counter.
   g.fillStyle = '#2b3542';
@@ -158,7 +172,7 @@ function poseSweep(phase, intensity, side) {
   const head = [shoulder[0] + 9, shoulder[1] - 9];
   // Brush head on the ice ahead of the stone, lifted clear when intensity
   // is 0 and the sweepers are only jogging alongside.
-  const brush = [46 + Math.cos(scrubPhase) * (1.5 + intensity * 2.5),
+  const brush = [54 + Math.cos(scrubPhase) * (1.5 + intensity * 2.5),
     -3 - (1 - intensity) * 13 + side * 2 * intensity + scrub * side];
   const shaftTop = [shoulder[0] - 16, shoulder[1] + 2];
   const grip = (t) => [
@@ -168,9 +182,9 @@ function poseSweep(phase, intensity, side) {
   return {
     hip, shoulder, head,
     elbowNear: [shoulder[0] + 7, shoulder[1] + 17],
-    handNear: grip(0.52),
+    handNear: grip(0.58),
     elbowFar: [shoulder[0] + 1, shoulder[1] + 15],
-    handFar: grip(0.34),
+    handFar: grip(0.27),
     kneeNear: [13 + stride * 0.5, -23],
     footNear: [15 + stride, -2],
     kneeFar: [-9 - stride * 0.5, -24],
@@ -221,7 +235,7 @@ function poseCrouch(rock) {
   return {
     hip, shoulder, head,
     elbowNear: [shoulder[0] + 7, shoulder[1] + 16],
-    handNear: [17, -14],
+    handNear: [13, -14],
     elbowFar: [shoulder[0] - 10, shoulder[1] + 14],
     handFar: gripPoint(broomTop, broomHead, 0.32),
     kneeNear: [9, -20],
@@ -242,8 +256,10 @@ function poseSkip(phase, calling) {
   const shoulder = [2 + sway, -70];
   const head = [shoulder[0] + 4, shoulder[1] - 10];
   const wave = calling > 0 ? Math.sin(phase * 3.2) * 13 * calling : 0;
-  const broomHead = [-18, -3];
-  const broomTop = [shoulder[0] - 14, shoulder[1] - 2];
+  // Broom angled down toward the target, head on the ice ahead — the
+  // skip's pointer, not a walking stick.
+  const broomHead = [28, -3];
+  const broomTop = [shoulder[0] - 6, shoulder[1] + 16];
   return {
     hip, shoulder, head,
     elbowNear: calling > 0.05
@@ -252,8 +268,8 @@ function poseSkip(phase, calling) {
     handNear: calling > 0.05
       ? [shoulder[0] + 20 + wave, shoulder[1] - 34]
       : [shoulder[0] + 27, shoulder[1] + 1],
-    elbowFar: [shoulder[0] - 9, shoulder[1] + 15],
-    handFar: gripPoint(broomTop, broomHead, 0.42),
+    elbowFar: [shoulder[0] - 6, shoulder[1] + 18],
+    handFar: gripPoint(broomTop, broomHead, 0.4),
     kneeNear: [7, -24],
     footNear: [11, -2],
     kneeFar: [-7, -24],
@@ -269,17 +285,17 @@ function poseWatch(phase, folded) {
   const hip = [0, -46];
   const shoulder = [1 + sway, -70];
   const head = [shoulder[0] + 4, shoulder[1] - 10];
-  // The broom never vanishes: planted beside the far foot, far hand on the
-  // shaft; the near arm folds across the chest when watching the other
-  // skip work.
-  const broomHead = [-18, -3];
-  const broomTop = [shoulder[0] - 14, shoulder[1] - 2];
+  // The broom never vanishes: angled down ahead of the feet, far hand on
+  // the shaft; the near arm folds across the chest when watching the
+  // other skip work.
+  const broomHead = [23, -3];
+  const broomTop = [shoulder[0] - 6, shoulder[1] + 16];
   return {
     hip, shoulder, head,
     elbowNear: folded ? [shoulder[0] + 11, shoulder[1] + 14] : [shoulder[0] + 8, shoulder[1] + 16],
     handNear: folded ? [shoulder[0] - 4, shoulder[1] + 16] : [shoulder[0] + 6, shoulder[1] + 31],
-    elbowFar: [shoulder[0] - 9, shoulder[1] + 15],
-    handFar: gripPoint(broomTop, broomHead, 0.42),
+    elbowFar: [shoulder[0] - 6, shoulder[1] + 18],
+    handFar: gripPoint(broomTop, broomHead, 0.4),
     kneeNear: [6, -24],
     footNear: [10, -2],
     kneeFar: [-6, -24],
@@ -309,8 +325,8 @@ function poseCelebrate(phase) {
     footFar: [-13, -2 + hop * 0.7],
     shoeNear: 'gripper', shoeFar: 'gripper',
     shadowRx: 27,
-    broomHead: [handFar[0] - 14, handFar[1] - 34],
-    broomTop: gripPoint(handFar, [handFar[0] - 14, handFar[1] - 34], -0.25),
+    broomHead: [handFar[0] - 7, handFar[1] - 25],
+    broomTop: gripPoint(handFar, [handFar[0] - 7, handFar[1] - 25], -0.55),
   };
 }
 
@@ -342,7 +358,7 @@ function drawHead(g, head, kit, variant, effort) {
   const [hx, hy] = head;
   // Ponytail swings behind the head.
   if (variant.hat === 'ponytail') {
-    capsule(g, hx - 6.5, hy - 5, hx - 17, hy + 13, 7.5, variant.hair);
+    capsule(g, hx - 6.5, hy - 5, hx - 16, hy + 12, 6, variant.hair);
     disc(g, hx - 6.5, hy - 6, 3.6, kit.jacket);
   }
   // Face in three-quarter profile, looking down the sheet.
@@ -383,9 +399,11 @@ function drawHead(g, head, kit, variant, effort) {
     g.fill();
     g.fillStyle = kit.jacket;
     g.beginPath();
-    g.ellipse(hx + 11.5, hy - 4.4, 9, 2.7, 0.12, 0, Math.PI * 2);
+    g.ellipse(hx + 10.5, hy - 4.4, 7.6, 2.7, 0.12, 0, Math.PI * 2);
     g.fill();
     disc(g, hx - 0.5, hy - 12, 2.2, kit.stripe);
+    // Team badge on the cap front.
+    disc(g, hx + 4.6, hy - 7.6, 2.1, kit.stripe);
   } else if (variant.hat === 'band') {
     g.strokeStyle = kit.jacket;
     g.lineWidth = 5.5;
@@ -430,8 +448,8 @@ function drawTorso(g, hip, shoulder, kit) {
   const len = Math.hypot(dx, dy) || 1;
   const px = -dy / len;
   const py = dx / len;
-  const hipW = 9.5;
-  const shoW = 12;
+  const hipW = 10.5;
+  const shoW = 13;
   const grad = g.createLinearGradient(hip[0], hip[1], shoulder[0], shoulder[1]);
   grad.addColorStop(0, kit.jacketDark);
   grad.addColorStop(0.55, kit.jacket);
@@ -475,22 +493,22 @@ function drawTorso(g, hip, shoulder, kit) {
 
 function drawArm(g, shoulder, elbow, hand, kit, near) {
   const sleeve = near ? kit.jacket : kit.jacketDark;
-  capsule(g, shoulder[0], shoulder[1], elbow[0], elbow[1], 9, sleeve);
+  capsule(g, shoulder[0], shoulder[1], elbow[0], elbow[1], 11, sleeve);
   // Cuff stripe, then forearm in the darker sleeve tone.
-  capsule(g, elbow[0], elbow[1], hand[0], hand[1], 7.5, near ? shade(kit.jacket, 0.88) : kit.jacketDark);
+  capsule(g, elbow[0], elbow[1], hand[0], hand[1], 9.5, near ? shade(kit.jacket, 0.88) : kit.jacketDark);
   capsule(g,
     elbow[0] + (hand[0] - elbow[0]) * 0.72, elbow[1] + (hand[1] - elbow[1]) * 0.72,
     elbow[0] + (hand[0] - elbow[0]) * 0.86, elbow[1] + (hand[1] - elbow[1]) * 0.86,
-    9, kit.stripe);
+    10.5, kit.stripe);
   // Glove.
-  disc(g, hand[0], hand[1], 4.6, '#232c38');
+  disc(g, hand[0], hand[1], 5.2, '#232c38');
   disc(g, hand[0] - 1.2, hand[1] - 1.4, 1.8, 'rgba(255,255,255,0.25)');
 }
 
 function drawLeg(g, hip, knee, foot, kit, near, shoeKind, shoeAngle = 0) {
   const pants = near ? kit.pants : kit.pantsDark;
-  capsule(g, hip[0], hip[1] + 2, knee[0], knee[1], 10.5, pants);
-  capsule(g, knee[0], knee[1], foot[0], foot[1] - 4, 8.5, pants);
+  capsule(g, hip[0], hip[1] + 2, knee[0], knee[1], 13, pants);
+  capsule(g, knee[0], knee[1], foot[0], foot[1] - 4, 11, pants);
   // Side stripe down the near leg.
   if (near) {
     capsule(g, hip[0] + 3.5, hip[1] + 3, knee[0] + 3.5, knee[1], 2.4, kit.jacket);
@@ -520,6 +538,13 @@ export function drawCurler(g, x, y, opts) {
     g.ellipse(2 * facing, 2, rx * 0.62, rx * 0.13, 0, 0, Math.PI * 2);
     g.fillStyle = 'rgba(25,45,70,0.14)';
     g.fill();
+    // Contact shadow under each shoe, grounding the figure on the ice.
+    for (const foot of [pose.footNear, pose.footFar]) {
+      g.beginPath();
+      g.ellipse(x + foot[0] * facing * scale, y + 2.5 * scale, 11 * scale, 3 * scale, 0, 0, Math.PI * 2);
+      g.fillStyle = 'rgba(25,45,70,0.22)';
+      g.fill();
+    }
   }
   g.scale(facing * scale, scale);
 
