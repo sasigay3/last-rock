@@ -556,6 +556,20 @@ function drawWeightMeter(g, state) {
   g.fillStyle = '#ffffff';
   g.fillText(weightName(aim.weight), x + w + 18, y + 17);
 
+  // Hold-to-throw button: the touch route (drag aims, hold here charges,
+  // release throws). Mouse and SPACE work anywhere; this makes it visible.
+  const tb = THROW_BUTTON;
+  const sliding = state.phase === 'slide';
+  g.fillStyle = state.phase === 'charge' ? '#b23a36'
+    : sliding && state.sweepHeld ? '#2e8b57' : '#2e6fb7';
+  roundRect(g, tb.x, tb.y, tb.w, tb.h, 10);
+  g.fill();
+  g.fillStyle = '#ffffff';
+  g.font = `900 15px ${FONT}`;
+  g.textAlign = 'center';
+  g.fillText(state.phase === 'charge' ? `WEIGHT ${Math.round(aim.weight)}`
+    : sliding ? 'HOLD TO SWEEP' : 'HOLD TO THROW', tb.x + tb.w / 2, tb.y + 26);
+
   // Spin selector, right of the meter.
   const sx = 1064, sy = 648;
   g.font = `800 13px ${FONT}`;
@@ -573,6 +587,8 @@ function drawWeightMeter(g, state) {
     state.buttons.push({ id: `spin-${spin}`, x: bx, y: sy, w: 38, h: 30 });
   }
 }
+
+export const THROW_BUTTON = { x: 1064, y: 584, w: 126, h: 38 };
 
 export function weightName(weight) {
   const guard = weightForStopX(SHEET.hogX + 105);

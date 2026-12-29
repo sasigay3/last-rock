@@ -8,7 +8,7 @@ import { FIELD, SHEET, TEAMS, ICE, DIFFICULTIES, MATCH_DEFAULTS, speedForWeight,
 import { makeStone, releaseStone, stepStones, simulateShot, stoneSpeed, anyMoving, cloneStones } from './physics.js';
 import { scoreEnd, lyingShot, nextHammer, hogLineViolation, freeGuardViolation, throwOrder, inHouse, inFreeGuardZone } from './rules.js';
 import { chooseAiShot } from './ai.js';
-import { drawFrame, weightName } from './render.js';
+import { drawFrame, weightName, THROW_BUTTON } from './render.js';
 import { unlockAudio, toggleMute, updateSlideSound, playClack, playRelease, playUiClick, playScore } from './audio.js';
 
 const params = new URLSearchParams(location.search);
@@ -334,6 +334,16 @@ canvas.addEventListener('pointerdown', (event) => {
   if (hit) { handleButton(hit.id); return; }
   if (state.paused || state.showHelp) return;
   if (state.phase === 'aim' && isHumanTurn()) {
+    const tb = THROW_BUTTON;
+    const onThrow = p.x >= tb.x && p.x <= tb.x + tb.w && p.y >= tb.y && p.y <= tb.y + tb.h;
+    if (event.pointerType === 'touch' && !onThrow) {
+      // Touch drag aims; only the HOLD TO THROW button charges.
+      state.touchAiming = true;
+      state.aim.targetX = Math.max(SHEET.hackX + 160, Math.min(SHEET.right, p.x));
+      state.aim.targetY = Math.max(SHEET.top + 6, Math.min(SHEET.bottom - 6, p.y));
+      updateAimAngle();
+      return;
+    }
     beginCharge();
   } else if (state.phase === 'slide' && isHumanTurn()) {
     state.sweepHeld = true; // you sweep your own stones, never the opponent's
@@ -343,6 +353,7 @@ canvas.addEventListener('pointerdown', (event) => {
 window.addEventListener('pointerup', () => {
   if (!state.mouse.down) return;
   state.mouse.down = false;
+  if (state.touchAiming) { state.touchAiming = false; return; }
   if (state.phase === 'charge' && isHumanTurn() && !state.paused) {
     throwStone(state.aim.angle, speedForWeight(state.aim.weight), state.aim.spin);
     say(`${weightName(state.aim.weight)} weight — sweep with mouse / SPACE`, 2.2);
