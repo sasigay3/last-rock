@@ -62,7 +62,7 @@ export function weightForStopX(x) {
 export const DIFFICULTIES = {
   club:   { label: 'Club',   angleSigma: 0.011, weightSigma: 3.4, candidates: 90 },
   skip:   { label: 'Skip',   angleSigma: 0.0055, weightSigma: 1.9, candidates: 220 },
-  worlds: { label: 'Worlds', angleSigma: 0.0026, weightSigma: 1.0, candidates: 420 },
+  worlds: { label: 'Worlds', angleSigma: 0.0022, weightSigma: 0.8, candidates: 700 },
 };
 
 export const MATCH_DEFAULTS = { ends: 4, stonesPerEnd: 8, difficulty: 'skip', mode: 'ai' };
