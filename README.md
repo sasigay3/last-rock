@@ -16,6 +16,7 @@ Serve `game/` with any static server and open it:
   Release to throw.
 - **Sweep** by holding while the stone slides: it carries farther and
   holds its line.
+- On touch screens, drag to aim, then hold the **HOLD TO THROW** button.
 - Closest stone to the button scores, plus every team-mate nearer than
   the other side's best. Score and you give up the hammer; blank the end
   and you keep it. Hog-line and free-guard-zone rules are enforced.
