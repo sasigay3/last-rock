@@ -764,7 +764,7 @@ function drawHelp(g, state) {
   g.fillStyle = '#f4f9fc';
   g.fillText('HOW TO PLAY', 284, 146);
   const lines = [
-    ['AIM', 'Move the mouse — the broom is where you are aiming.'],
+    ['AIM', 'Move the mouse — the broom is where you are aiming. On touch, drag.'],
     ['CURL', 'A / D set the turn. The stone bends late, so aim wide.'],
     ['WEIGHT', 'Hold mouse or SPACE: the meter sweeps. Release to throw.'],
     ['SWEEP', 'While it slides, hold mouse / SPACE. Sweeping carries'],
