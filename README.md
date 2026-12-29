@@ -1,0 +1,38 @@
+# Last Rock — a curling duel
+
+A complete curling game in the browser: top-down sheet, house, both teams'
+stones, brush trail, end / hammer / score on screen. Play the AI skip at
+three levels or share the mouse with a second player.
+
+## Play
+
+Serve `game/` with any static server and open it:
+
+    python3 -m http.server -d game 8080
+
+- **Aim** with the mouse — the broom is the target.
+- **A / D** set the curl; the stone bends late, so aim wide.
+- **Hold** mouse or SPACE: the weight meter sweeps guard → draw → hit.
+  Release to throw.
+- **Sweep** by holding while the stone slides: it carries farther and
+  holds its line.
+- Closest stone to the button scores, plus every team-mate nearer than
+  the other side's best. Score and you give up the hammer; blank the end
+  and you keep it. Hog-line and free-guard-zone rules are enforced.
+
+Keys: `P` shot preview, `M` sound, `Esc` pause, `R` restart.
+
+## How it is built
+
+- `game/src/physics.js` — sliding, late curl, elastic collisions; pure
+  functions so the AI and the shot preview simulate the same ice.
+- `game/src/rules.js` — scoring, hammer, hog line, free guard zone.
+- `game/src/ai.js` — the opposing skip: lays out draws, guards, freezes
+  and take-outs, simulates each, throws the best with human error.
+- `game/src/render.js` — pebbled ice, painted house, sweepers, scoreboard.
+- `game/src/audio.js` — synthesised rumble, clack and brush; no audio files.
+- `game/src/main.js` — match flow and input.
+
+`main.ts` hands the game in: copies `game/` and `screenshots/` to
+`/output` and writes `dossier.json` with the vendored make.fun library.
+MIT licensed.
