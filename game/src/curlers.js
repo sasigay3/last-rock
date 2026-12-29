@@ -17,10 +17,10 @@ const KITS = [
 // One variant per roster spot so the two sweepers, the thrower and the skip
 // are four recognisable people, not four copies.
 const ROSTER = [
-  { skin: '#f0c297', hair: '#3a2a1c', hat: 'cap' },
+  { skin: '#f0c297', hair: '#3a2a1c', hat: 'cap', beard: true },
   { skin: '#c98a5e', hair: '#191410', hat: 'band' },
   { skin: '#8a5a3b', hair: '#0f0c0a', hat: 'ponytail' },
-  { skin: '#e8b98d', hair: '#6e4a26', hat: 'beanie' },
+  { skin: '#e8b98d', hair: '#6e4a26', hat: 'beanie', glasses: true },
 ];
 
 export function rosterVariant(team, spot) {
@@ -389,6 +389,24 @@ function drawHead(g, head, kit, variant, effort) {
   }
   // Rosy cheek from the cold.
   disc(g, hx + 3.4, hy + 3.2, 2.6, 'rgba(224,110,95,0.35)');
+  if (variant.beard) {
+    g.fillStyle = variant.hair;
+    g.beginPath();
+    g.arc(hx + 2.2, hy + 3.4, 6.4, Math.PI * 0.08, Math.PI * 0.78);
+    g.quadraticCurveTo(hx + 1, hy + 9.6, hx - 3.4, hy + 6.2);
+    g.closePath();
+    g.fill();
+    // Mouth stays visible through the beard when shouting.
+    if (effort > 0.45) disc(g, hx + 6.2, hy + 5.4, 1.7, '#7a3b30');
+  }
+  if (variant.glasses) {
+    g.strokeStyle = '#20262f';
+    g.lineWidth = 1.5;
+    g.beginPath();
+    g.arc(hx + 5.2, hy - 1.4, 3.6, 0, Math.PI * 2);
+    g.stroke();
+    capsule(g, hx + 1.8, hy - 2.2, hx - 3.5, hy - 2.8, 1.4, '#20262f');
+  }
 
   if (variant.hat === 'cap') {
     g.fillStyle = kit.jacketDark;
