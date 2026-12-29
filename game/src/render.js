@@ -303,8 +303,8 @@ function drawThrower(g, state, timeMs) {
       const coil = Math.min(0.38, Math.max(0, (state.aim.weight - 30) / 70) * 0.38);
       pose = blendPoses(pose, POSES.deliver(0.55), coil);
     }
-    drawCurler(g, SHEET.hackX - 12, SHEET.centreY + 12, {
-      team, spot: 0, scale: 1.18, pose, effort: 0.15,
+    drawCurler(g, SHEET.hackX - 8, SHEET.centreY + 12, {
+      team, spot: 0, scale: 1.26, pose, effort: 0.15,
     });
     return;
   }
@@ -314,13 +314,13 @@ function drawThrower(g, state, timeMs) {
     const active = state.stones.find((s) => s.id === state.activeStoneId && s.inPlay);
     // Slide out fast, ease to a stop, never overtake the stone.
     const travel = 215 * (1 - Math.exp(-t * 2.1));
-    let x = SHEET.hackX - 12 + travel;
+    let x = SHEET.hackX - 8 + travel;
     if (active) x = Math.min(x, active.x - 78);
     const rise = Math.min(1, Math.max(0, (t - 1.05) / 0.85));
     const pose = blendPoses(POSES.deliver(Math.min(1, t * 2.4)),
       POSES.watch(timeMs / 1000, false), rise * rise);
     drawCurler(g, x, SHEET.centreY + 10 + rise * 22, {
-      team: state.delivery.team, spot: 0, scale: 1.18, pose, effort: 0.3,
+      team: state.delivery.team, spot: 0, scale: 1.26, pose, effort: 0.3,
     });
     if (t < 1.2) {
       drawIceSpray(g, x + 44, SHEET.centreY + 12, timeMs, 0.5 * (1 - t / 1.2), -1);
@@ -639,7 +639,7 @@ function drawHouseInset(g, state) {
 // ---- screens ----------------------------------------------------------------
 
 function panel(g, x, y, w, h) {
-  g.fillStyle = 'rgba(10,17,26,0.88)';
+  g.fillStyle = 'rgba(10,17,26,0.94)';
   roundRect(g, x, y, w, h, 18);
   g.fill();
   g.strokeStyle = 'rgba(120,180,230,0.45)';
@@ -693,11 +693,11 @@ function drawMenuHero(g, timeMs) {
 
   // Foreground, nearer the viewer: the red thrower at full stretch, the
   // cover's subject, stone just leaving the hand ahead of the slider shoe.
-  drawCurler(g, 742, 588, {
+  drawCurler(g, 742, 564, {
     team: 0, spot: 0, scale: 2.05, pose: POSES.deliver(1), effort: 0.3,
   });
-  drawStone(g, { id: 900, team: 0, x: 864, y: 566, angle: 0.5 }, { scale: 2.05 });
-  drawIceSpray(g, 850, 592, timeMs, 0.55, -1);
+  drawStone(g, { id: 900, team: 0, x: 864, y: 542, angle: 0.5 }, { scale: 2.05 });
+  drawIceSpray(g, 850, 568, timeMs, 0.55, -1);
 }
 
 function drawMenu(g, state, timeMs) {
@@ -726,7 +726,7 @@ function drawMenu(g, state, timeMs) {
     g.fill();
   }
   drawMenuHero(g, timeMs);
-  panel(g, 70, 138, 470, 452);
+  panel(g, 70, 138, 452, 452);
   g.textAlign = 'left';
   g.font = `900 66px ${FONT}`;
   g.fillStyle = '#f4f9fc';
@@ -795,13 +795,13 @@ function drawBanner(g, state) {
   const alpha = Math.min(1, b.t * 3, Math.max(0, (b.duration - b.t) * 2));
   g.save();
   g.globalAlpha = alpha;
-  panel(g, 390, 268, 500, 128);
+  panel(g, 420, 276, 440, 112);
   g.textAlign = 'center';
-  g.font = `900 40px ${FONT}`;
+  g.font = `900 38px ${FONT}`;
   g.fillStyle = b.colour ?? '#f4f9fc';
-  g.fillText(b.title, 640, 322);
+  g.fillText(b.title, 640, 326);
   if (b.sub) {
-    g.font = `700 19px ${FONT}`;
+    g.font = `700 18px ${FONT}`;
     g.fillStyle = '#c9dcee';
     g.fillText(b.sub, 640, 356);
   }

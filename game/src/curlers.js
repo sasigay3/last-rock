@@ -166,9 +166,9 @@ function poseSweep(phase, intensity, side) {
   // following it, hips countering — the whole body works the brush.
   const scrubPhase = phase * 1.7;
   const scrub = Math.sin(scrubPhase) * (2 + intensity * 9);
-  const lean = 6 + intensity * 9;
+  const lean = 9 + intensity * 9;
   const hip = [-scrub * 0.22, -44 + bob];
-  const shoulder = [lean + scrub * 0.4, -67 + bob + intensity * 3];
+  const shoulder = [lean + scrub * 0.4, -66 + bob + intensity * 5];
   const head = [shoulder[0] + 9, shoulder[1] - 9];
   // Brush head on the ice ahead of the stone, lifted clear when intensity
   // is 0 and the sweepers are only jogging alongside.
@@ -518,8 +518,10 @@ function drawArm(g, shoulder, elbow, hand, kit, near) {
     elbow[0] + (hand[0] - elbow[0]) * 0.72, elbow[1] + (hand[1] - elbow[1]) * 0.72,
     elbow[0] + (hand[0] - elbow[0]) * 0.86, elbow[1] + (hand[1] - elbow[1]) * 0.86,
     10.5, kit.stripe);
-  // Glove.
-  disc(g, hand[0], hand[1], 5.2, '#232c38');
+  // Glove with a thumb bump, not a plain black ball.
+  disc(g, hand[0], hand[1], 5.2, '#2c3644');
+  disc(g, hand[0] + 3.4, hand[1] - 2.6, 2.5, '#2c3644');
+  disc(g, hand[0] - 1.2, hand[1] - 1.6, 1.7, 'rgba(255,255,255,0.22)');
   disc(g, hand[0] - 1.2, hand[1] - 1.4, 1.8, 'rgba(255,255,255,0.25)');
 }
 
